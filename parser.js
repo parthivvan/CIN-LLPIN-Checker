@@ -1,14 +1,51 @@
 (function () {
   'use strict';
 
-  // ai-chats/03-reference.md. Only the first group has supported CIN names.
+  // Approved jurisdictions. Preserve the code even when several share a name.
   const states = new Map(Object.entries({
-    MH: 'Maharashtra', TG: 'Telangana', AP: 'Andhra Pradesh', UR: 'Uttarakhand',
-    WB: 'West Bengal', DL: 'Delhi', KA: 'Karnataka', GJ: 'Gujarat'
+    AP: 'Andhra Pradesh',
+    AR: 'Arunachal Pradesh',
+    AS: 'Assam',
+    BR: 'Bihar',
+    CT: 'Chhattisgarh',
+    GA: 'Goa',
+    GJ: 'Gujarat',
+    HR: 'Haryana',
+    HP: 'Himachal Pradesh',
+    JH: 'Jharkhand',
+    KA: 'Karnataka',
+    KL: 'Kerala',
+    MP: 'Madhya Pradesh',
+    MH: 'Maharashtra',
+    PN: 'Maharashtra',
+    MN: 'Manipur',
+    ML: 'Meghalaya',
+    MZ: 'Mizoram',
+    NL: 'Nagaland',
+    OR: 'Odisha',
+    OD: 'Odisha',
+    PB: 'Punjab',
+    RJ: 'Rajasthan',
+    SK: 'Sikkim',
+    TN: 'Tamil Nadu',
+    TZ: 'Tamil Nadu',
+    TG: 'Telangana',
+    TS: 'Telangana',
+    TR: 'Tripura',
+    UP: 'Uttar Pradesh',
+    UR: 'Uttarakhand',
+    UT: 'Uttarakhand',
+    WB: 'West Bengal',
+    AN: 'Andaman and Nicobar Islands',
+    CH: 'Chandigarh',
+    DN: 'Dadra and Nagar Haveli and Daman and Diu',
+    DD: 'Dadra and Nagar Haveli and Daman and Diu',
+    DL: 'Delhi',
+    JK: 'Jammu and Kashmir',
+    LH: 'Ladakh',
+    LD: 'Lakshadweep',
+    PY: 'Puducherry'
   }));
-  const uncertain = new Set(
-    'AR AS BR GA HR HP JH KL MP MN ML MZ NL PB RJ SK TN TR UP AN CH JK LA LD PY TS UK CT CG OR OD DN DH DD'.split(' ')
-  );
   const unknown = 'Cannot determine';
   const types = new Map(Object.entries({
     PTC: ['Private limited', 'Private'],
@@ -138,18 +175,15 @@
     const [companyType, companyClass = unknown, ownership = unknown] = types.get(typeCode) || ['Unknown code'];
     const data = row.decoded = {
       listed: value[0] === 'L' ? 'Listed' : 'Unlisted',
-      activity: value.slice(1, 6), stateCode, state: states.get(stateCode) || (uncertain.has(stateCode) ? unknown : 'Unknown code'),
+      activity: value.slice(1, 6), stateCode, state: states.get(stateCode) || 'Unknown code',
       year: value.slice(8, 12), typeCode, companyType, companyClass, ownership,
       registration: value.slice(15)
     };
     row.notes.push('The listing flag may differ from the current exchange status.');
-    if (!states.has(stateCode)) {
-      row.warnings.push(uncertain.has(stateCode)
-        ? 'The state mapping for ' + stateCode + ' is uncertain. Check the original code.'
-        : 'State code ' + stateCode + ' is unrecognized. Check the original identifier.');
-    }
+    const missing = [];
+    if (!states.has(stateCode)) missing.push('state code ' + stateCode);
+    if (!types.has(typeCode)) missing.push('company type code ' + typeCode);
     if (data.activity === '00000') row.warnings.push('Industry description unavailable for 00000.');
-    if (!types.has(typeCode)) row.warnings.push('Company classification ' + typeCode + ' is unrecognized.');
     if (typeCode === 'FLC') row.warnings.push('Official sources disagree about FLC. Check the company record.');
     if (ownership !== unknown) row.notes.push('Government ownership does not determine public or private class.');
     if (value[0] === 'L' && companyClass === 'Private') {
@@ -162,6 +196,11 @@
         : 'The incorporation year ' + data.year + ' is later than the current Indian year ' + options.year + '.';
     } else if (year < options.earlyYear) {
       row.warnings.push('The incorporation year is unusually early. Check the historical record.');
+    }
+    if (missing.length) {
+      const message = 'This checker does not recognise ' + missing.join(' or ') + '. Check the company record.';
+      row.reason = row.reason ? row.reason + ' ' + message : message;
+      if (row.consistency !== 'Impossible value') row.consistency = 'Unrecognised code';
     }
     if (data.registration === '000000') row.warnings.push('The registration number is all zeros. Allocation is unconfirmed.');
     if (options.previousIdentifiers?.has(value)) {
@@ -199,7 +238,7 @@
         row.format = 'Valid format';
         if (row.kind === 'CIN') decodeCompany(row, value, options);
         else decodeLLP(row, value);
-        if (row.consistency !== 'Impossible value') {
+        if (row.consistency === 'Not evaluated') {
           row.verdict = 'Valid';
           row.reason = row.kind === 'CIN'
             ? 'The CIN format and incorporation year pass the checks.'
