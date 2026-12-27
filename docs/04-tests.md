@@ -22,15 +22,15 @@ Start with `U72200TG2014PTC095263` (S8). Replace only the named segment when a r
 | C10 | Year 2027 | E09 in 2026. Repeat in 2027 and expect no future-year error |
 | C11 | Type PT1 | E10 |
 | C12 | Suffix 09526A | E11 |
-| C13 | State ZZ | W01. Keep ZZ |
-| C14 | State TS | W02. Do not silently replace with TG |
-| C15 | State UR | Recognize Uttarakhand, no W01 |
+| C13 | State ZZ | Invalid row, valid format. Preserve ZZ and explain that the checker does not recognise the state code. Ask the user to check the company record. |
+| C14 | State TS | Valid, Telangana. Retain TS without a warning. |
+| C15 | State UR | Recognize Uttarakhand, no state warning |
 | C16 | Year 2005 and state TG | No error based on Telangana formation date |
 | C17 | `U01403WB1889PLC000586` (S9) | Accept historical year and preserve both zero-padded fields |
 | C18 | `U99999DL1985PLC021452` (S10) | No structural error. Do not invent activity description |
 | C19 | Activity 00000 | W03 |
-| C20 | Type XYZ | W05, class undetermined |
-| C21 | Type FLC | W06, no definitive ownership claim |
+| C20 | Type XYZ | Invalid row, valid format. Preserve XYZ, leave class undetermined, explain that the checker does not recognise the company type code and ask the user to check the company record. |
+| C21 | Type FLC | Valid with W06. Neither class nor ownership can be determined. |
 | C22 | First letter L, type PTC | W07. Preserve both fields |
 | C23 | First letter U, type PLC | Unlisted public company. No W07 |
 | C24 | Type GOI | Union government, class undetermined, I05 |
@@ -76,3 +76,7 @@ Use controlled lookup responses for these tests.
 | R08 | Registry returns LLP state and date | Show under registry details only |
 | R09 | Copy or export result | Include format, warnings, verification state and leading zeros |
 | R10 | Recognized foreign identifier | Unsupported type. Avoid declaring the entity invalid |
+
+## Approved table regression checks
+
+Test every entry in the [reference tables](03-reference.md). Verify U74999TN2012PTC088020 maps to Tamil Nadu and retains 088020. Test unknown codes together, with impossible years and with independent warnings. Repeat the Tamil Nadu example, L72200ZZ2014PTC095263, U72200TG2014XYZ095263, U72200TG2014FLC095263 and AAA-0001 in order 200 times. Expect 600 valid, 400 invalid, 400 warning rows and 995 duplicates. Filter to 400 invalid rows and export all 1,000.

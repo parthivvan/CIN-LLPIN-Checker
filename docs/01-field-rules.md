@@ -12,7 +12,7 @@ Positions start at 1 and include the LLPIN separator. Treat identifiers and indi
 | Normalized identifier | Show the accepted canonical form and any changes. Keep empty when multiple readings are possible |
 | Identifier type | CIN, LLPIN, unsupported or undetermined. Do not classify solely by length |
 | Format | Valid format, invalid format or not evaluated |
-| Consistency | No issues detected, review required, impossible value or not evaluated |
+| Consistency | No issues detected, review required, unrecognised code, impossible value or not evaluated |
 | Findings | Each includes rule ID, severity, affected field, reason and suggested action |
 | Registry result | Not checked, exact match, no exact match or unavailable |
 | Registry details | Show legal name, recorded status, source and lookup time only when returned. Label cached data with its date |
@@ -22,15 +22,17 @@ Positions start at 1 and include the LLPIN separator. Treat identifiers and indi
 
 ## CIN
 
+An unknown jurisdiction or classification invalidates the row while retaining valid format for a structurally correct CIN. Keep raw codes and any independently decoded fields. FLC has no inferred class or ownership.
+
 Example from an MCA notice [S8] in the source table — `U72200TG2014PTC095263`.
 
 | Positions | Output | Rule | Example | Evidence |
 |---|---|---|---|---|
 | 1 | Listing flag | L = listed, U = unlisted. Label as encoded, never as trading status | U | S1, S2 |
 | 2–6 | Industry code | Five digits. Display the original value even when unmapped | 72200 | S1, S3 |
-| 7–8 | Registration jurisdiction | Two letters. Display code and supported state/UT name. Never assume original location or city | TG | S1, S4–S7 |
+| 7–8 | Registration jurisdiction | Two letters from the approved table. Display code and supported state/UT name. Never assume original location or city | TG | S1, S4–S7 |
 | 9–12 | Incorporation year | Four digits. Reject zero and future years as logical errors. No 1956 or 2013 cutoff | 2014 | S1, S9 |
-| 13–15 | Classification | Three letters. Look up class and ownership independently | PTC | S1, S2, S8 |
+| 13–15 | Classification | Three letters from the approved table. Look up class and ownership independently | PTC | S1, S2, S8 |
 | 16–21 | RoC registration number | Six digits including leading zeros. Never use alone as a national key | 095263 | S1, S14 |
 
 ### Derived fields

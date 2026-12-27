@@ -2,17 +2,17 @@
 
 [Overview](README.md) · [Tests using proposed defaults](04-tests.md)
 
-**Status — open.** These defaults make the draft testable. They have not been approved by the product owner. Record any changed choice here and update the affected rules and tests together.
+The [release plan](IMPLEMENTATION-PLAN.md) supersedes draft defaults. Strict jurisdiction and company type checks are approved.
 
 | ID | Decision | Proposed default | Alternatives and trade-offs |
 |---|---|---|---|
 | D01 | Listed flag with private code | Warn and retain both fields | Rejection risks false negatives. Ignoring it hides a useful review signal |
-| D02 | Unknown state | Preserve and warn | A strict allowlist requires comprehensive, current evidence |
+| D02 | Unknown state | Invalid row, retain raw code and explain the checker limitation | Revisit the table when new evidence appears |
 | D03 | Historical state | Recognize documented codes with context | Rejecting them loses valid history. Automatic rewriting changes the identifier |
 | D04 | Government code | Separate ownership and public/private class | A single government label is shorter. It still cannot establish class |
 | D05 | Unmapped activity | Warn when a dictionary was consulted | Rejection penalizes historical codes. A silent blank hides uncertainty |
 | D06 | Industry descriptions | Raw code for MVP, add versioned dictionaries when sourced | A single latest dictionary is cheaper but can mislabel older records |
-| D07 | Unknown type | Warn, leave interpretation undetermined | Rejecting unfamiliar codes risks blocking genuine newer classifications |
+| D07 | Unknown type | Invalid row, retain raw code and leave class undetermined | FLC remains recognised with a warning |
 | D08 | Age | Show year only | Approximate age is friendlier. A completed-year range gives more precision |
 | D09 | LLPIN layout | Compact explanation of unavailable fields | Hiding all missing fields saves space. Repeating “Not encoded” improves comparison |
 | D10 | Missing hyphen | Preview canonical form and ask for confirmation | Strict rejection adds friction. Silent changes reduce traceability |

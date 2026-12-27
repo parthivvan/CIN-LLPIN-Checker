@@ -35,15 +35,22 @@ These are proposed product rules. E08 and E09 are logical checks. The warning li
 
 Prefer the field-specific error over E03 for an ordinary letter or digit in the wrong position. E08/E09 leave the format result intact but set consistency to **Impossible value**. Show “Invalid incorporation year” as the headline. E01 leaves format unevaluated.
 
+## Mandatory code checks
+
+After structural validation, check both codes against the [approved tables](03-reference.md). Keep valid format and mark the row invalid for any missing code. Use “Unrecognised code” for consistency unless an impossible year takes priority. Keep all reasons, raw codes and independent warnings. The former W01, W02 and W05 warnings are retired. Neither a duplicate nor a warning alone changes the verdict.
+
+- This checker does not recognise state code ZZ. Check the company record.
+- This checker does not recognise company type code XYZ. Check the company record.
+- This checker does not recognise state code ZZ or company type code XYZ. Check the company record.
+
+Use the actual codes in each message. The invalid-only filter includes these rows. The CSV keeps the reasons and separate warning text. Never infer public or private status for FLC.
+
 ## Warnings
 
 | ID | Trigger | Display or action |
 |---|---|---|
-| W01 | No state mapping | State code unrecognized. Verify the original identifier. |
-| W02 | Only a statistical abbreviation or ambiguous historical mapping | State mapping uncertain. Keep the original code. |
 | W03 | Activity code unresolved in a loaded dictionary, or 00000 | Industry description unavailable. Do not guess. |
 | W04 | More than one plausible classification meaning | Industry description depends on the NIC edition. |
-| W05 | Unrecognized company classification | Show the raw letters. Leave class and ownership undetermined. |
 | W06 | Disputed code such as FLC | Official sources differ. Check the company record. |
 | W07 | L with PTC, OPC, FTC, GAT or ULT | Listed flag and private classification appear together. Check MCA records. |
 | W08 | Exceptionally early year | Check the historical record. Proposed review threshold before 1800, configurable and unofficial. |
@@ -72,7 +79,7 @@ W13 and W14 concern registry results only. A lookup failure never changes the fo
 
 | Situation | Headline | Registry line |
 |---|---|---|
-| Structure and logical checks pass | Valid CIN format or Valid LLPIN format | MCA not checked |
+| Structure, approved codes and logical checks pass | Valid CIN format or Valid LLPIN format | MCA not checked |
 | W07 or another decoding warning | Format valid — review required | MCA not checked, unless a lookup ran |
 | Exact identifier matched | Retain format and consistency verdicts | MCA record found. Show status and lookup time |
 | Completed search without exact match | Retain format and consistency verdicts | No exact MCA match found |

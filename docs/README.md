@@ -2,7 +2,7 @@
 
 **Build specification · Draft for review · 27 December 2026**
 
-For CAs, lawyers and business owners checking Indian company and LLP identifiers. This pack covers the research and decisions discussed in chat. The original brief was unavailable. No application code or live registry integration is included.
+For CAs, lawyers and business owners checking Indian company and LLP identifiers. The [implementation plan](IMPLEMENTATION-PLAN.md) defines the current list workflow and overrides legacy single-input and registry scenarios in these documents.
 
 ## Reading order
 
@@ -16,9 +16,9 @@ For CAs, lawyers and business owners checking Indian company and LLP identifiers
 
 ## First release
 
-1. Accept one identifier, keep the original and show any normalized value.
+1. Accept one identifier per nonblank line, keep the original and show any normalized value.
 2. Validate structural rules. Identify impossible years separately from character errors.
-3. Decode supported fields. Preserve raw codes and leading zeros. Flag uncertain interpretations.
+3. Decode supported fields. Preserve raw codes and leading zeros. Reject unknown state or type codes. Flag disputed FLC without inferring class.
 4. Display format, review findings and registry status independently. Default to **MCA not checked**.
 5. Add live verification only when a reliable lookup is available. Never simulate a successful registry match.
 

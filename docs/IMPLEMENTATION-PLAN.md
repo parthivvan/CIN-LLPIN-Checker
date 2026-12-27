@@ -1,6 +1,6 @@
 # CIN and LLPIN list checker — implementation plan
 
-**Approved with amendments.** This release follows the revised list brief. It supersedes conflicting single-input and integration assumptions in the [draft specification](ai-chats/README.md). The six original documents remain unchanged. Current milestone only covers parser and tests.
+**Approved with amendments.** This release follows the revised list brief. It supersedes conflicting single-input and integration assumptions in the [draft specification](README.md). The approved reference checks apply to all CIN rows.
 
 ## Release contract
 
@@ -17,6 +17,7 @@ Paste a mixed list, one identifier per line. Check every nonblank line independe
 | Valid | Valid format | No issues detected | Matches the CIN or LLPIN pattern and passes applicable year checks |
 | Valid | Valid format | Review required | Show the passing reason and each warning separately, e.g. W07 for L with PTC |
 | Invalid | Valid format | Impossible value | Invalid incorporation year, with E08 for zero or E09 for a future year and the applicable Indian year |
+| Invalid | Valid format | Unrecognised code | Name the unknown state or company type and ask the user to check the company record. |
 | Invalid | Invalid format | Not evaluated | Specific structural failure, affected field, position where applicable, expected value and what was found |
 
 The summary and filter use the **row verdict**. A duplicate flag changes neither format nor consistency. A warning alone never makes a row invalid. MCA verification is outside the verdict. Do not imply issuance, current trading, legal status or compliance anywhere, including accessible labels.
@@ -26,9 +27,9 @@ The summary and filter use the **row verdict**. A duplicate flag changes neither
 Use parser.js as a classic script exposing CinLlpParser when index.html opens directly and as a CommonJS module under node --test. No browser imports, DOM dependency or packages. Rule and test IDs in this plan and test names are internal only. Use plain sentences in all output, including warnings, suggestions, accessible text and CSV.
 
 1. **Read the list.** Split on CRLF, LF or CR before normalization. Retain the physical line number starting at 1 and exact original text without its line ending. Skip blank and spaces-only lines. An empty batch clears prior results, shows E01 once, resets counts and disables export. Editing the input clears stale rows, counts, duplicate flags and export data.
-2. **Check each line independently.** Apply the [validation rules](ai-chats/02-validation.md) within the line. Record safe changes I01–I03. Never combine lines, split multiple identifiers on one line into results, or stop the batch for a bad row. For two identifiers on one line report “Enter one identifier per line.” For an undetermined family show both expected patterns. Infer family from structure, never length alone. Do not guess a foreign type.
+2. **Check each line independently.** Apply the [validation rules](02-validation.md) within the line. Record safe changes I01–I03. Never combine lines, split multiple identifiers on one line into results, or stop the batch for a bad row. For two identifiers on one line report “Enter one identifier per line.” For an undetermined family show both expected patterns. Infer family from structure, never length alone. Do not guess a foreign type.
 3. **Explain errors and suggestions.** Detect hidden characters before length checks, then check length before fixed positions. Use one-based character positions, preserve the original and highlight the offending character or gap. Prefer field errors for misplaced letters or digits and E14 for a wrong separator. Stop decoding that row on structural failure. For AAA0001 show “Missing hyphen after position 3” and suggest AAA-0001. For O in a digit slot or 0 in a letter slot, show the field error and W11 with the position and possible alternative. Keep I/1 review guidance from the draft. Never substitute, pad, merge or silently accept a suggestion. The user edits the line and checks again.
-4. **Decode supported fields.** Follow the [field rules](ai-chats/01-field-rules.md) and [reference tables](ai-chats/03-reference.md). Keep codes and zero-padded segments as text. Compare the four-digit year to the calendar year in Asia/Kolkata. Preserve the format verdict for E08/E09. Keep raw fields visible with warnings. Do not infer missing mappings.
+4. **Decode supported fields.** Follow the [field rules](01-field-rules.md) and [reference tables](03-reference.md). Keep codes and zero-padded segments as text. Compare the four-digit year to the calendar year in Asia/Kolkata. Preserve the format verdict for E08/E09. Keep raw fields visible with warnings. Do not infer missing mappings.
 5. **Run parser tests and stop.** Check both loading modes and the parser portions of the cases below. Report actual results separately from pending interface tests.
 6. **Design for review before UI code.** Present desktop and phone layouts for empty, results and error states, with type scale, font choices, colours, contrast, control placement and card behavior. Include the filtered empty state and inline row errors. Wait for user review and approval before building the interface.
 7. **Summarize and display.** Add a “Try sample” button with a valid CIN, a malformed LLPIN, a warning-only CIN and a duplicate of the valid CIN.  Show total nonblank rows, valid, invalid, rows with warnings and duplicate occurrences. Valid plus invalid equals total. Warning and duplicate counts can overlap other counts. Provide an invalid-only toggle with visible count and an empty state. Keep full totals and original line numbers. On phones use stacked cards with labeled values, wrapping identifiers, readable reasons and suggestions, and no horizontal scrolling. Use text as well as color.
@@ -37,13 +38,13 @@ Use parser.js as a classic script exposing CinLlpParser when index.html opens di
 
 ### Field display
 
-- **Company (CIN)** — Show encoded listed/unlisted, registration jurisdiction, incorporation year and company type. Keep class and ownership distinct. Show raw activity code and registration number. Preserve unknown codes with W01 or W05, uncertain jurisdictions with W02 and disputed FLC with W06. Never infer private from U or public from L.
+- **Company (CIN)** — Show encoded listed/unlisted, registration jurisdiction, incorporation year and company type. Keep class and ownership distinct. Show raw activity code and registration number. Unknown codes invalidate the row. Preserve both codes. FLC remains valid with W06 and undetermined class. Never infer private from U or public from L.
 - **LLP (LLPIN)** — Show Limited Liability Partnership, series and four-digit number. State and year are not encoded. Listing and company classification are not applicable. Include I06.
 - **Structural failure** — Show the original, line number, likely family only when supported, verdict and precise reason. Leave decoded fields unevaluated. A suggestion is separate from the normalized value.
 
 ## Approved decisions
 
-The [decision register](ai-chats/05-decisions.md) remains unchanged. D14–D15 follow the revised scope with one shared notice. D10 and D13 use per-row suggestions. D05–D06 retain raw codes and W03 for 00000 only. D01–D04, D07–D09, D11–D12 and D16 retain their proposed defaults, including year only, zero-suffix warnings and the configurable, unofficial pre-1800 review threshold.
+The [decision register](05-decisions.md) includes the approved code checks. D14–D15 follow the revised scope with one shared notice. D10 and D13 use per-row suggestions. D05–D06 retain raw codes and W03 for 00000 only. D01, D03–D04, D08–D09, D11–D12 and D16 retain their proposed defaults, including year only, zero-suffix warnings and the configurable, unofficial pre-1800 review threshold.
 
 The following are product choices where the brief leaves behavior open. They are not additional identifier rules.
 
@@ -52,11 +53,11 @@ The following are product choices where the brief leaves behavior open. They are
 | Duplicate key and count | Compare after safe normalization only, including invalid rows. Keep the first occurrence unmarked. Flag every later occurrence with the first physical line number. Count each occurrence in totals. Never use a suggested correction as a key. |
 | Whitespace and previews | Skip space/tab-only lines. Trim outer spaces and tabs, uppercase ASCII and normalize the documented en dash at the LLPIN separator. Keep hidden characters detectable. Show suggested edits for unambiguous spacing, labels or trailing punctuation. Leave these rows invalid until the user edits and rechecks. |
 | Export scope | Export the full checked list even when filtered. Label the action “Export all rows (CSV)”. Keep the notice outside the 11 data columns. |
-| Evidence limits | Keep unresolved jurisdiction pairs uncertain. Do not invent effective dates, historical links or NIC meanings. Apply W12 only with supplied evidence, never from similar rows alone. Use S12 for the evidence-backed C33 test. |
+| Evidence limits | Use only approved jurisdiction variants. Do not invent effective dates, historical links or NIC meanings. Apply W12 only with supplied evidence, never from similar rows alone. Use S12 for the evidence-backed C33 test. |
 
 ## Audit of the original acceptance tests
 
-Use [04-tests.md](ai-chats/04-tests.md) with the supplied base CIN, changing only the named segments. Fix the Indian year at 2026 and repeat C10 in 2027. Run retained examples as individual lines and in mixed batches. Shared presentation changes apply throughout. The table lists every case whose named expectation changes or leaves scope.
+Use [04-tests.md](04-tests.md) with the supplied base CIN, changing only the named segments. Fix the Indian year at 2026 and repeat C10 in 2027. Run retained examples as individual lines and in mixed batches. Shared presentation changes apply throughout. The table lists every case whose named expectation changes or leaves scope.
 
 | ID | Disposition | Revised check and reason |
 |---|---|---|
@@ -65,6 +66,9 @@ Use [04-tests.md](ai-chats/04-tests.md) with the supplied base CIN, changing onl
 | C06 | Changed | Require the per-row O/0 suggestion alongside E05. W11 was optional. |
 | C09 | Extended | E08 retains valid format and impossible consistency. Count the row as invalid for the new summary and filter. |
 | C10 | Extended | Count 2027 as invalid under E09 in 2026 and valid in 2027, preserving valid format both times. |
+| C13 | Changed | ZZ now invalidates the row because the state code is outside the approved list. |
+| C14 | Changed | TS maps to Telangana without a warning because the variant is approved. |
+| C20 | Changed | XYZ now invalidates the row because the company type is outside the approved list. |
 | C31 | Out of scope | Conflicting NIC dictionaries require a dictionary feature excluded from this release. |
 | C32 | Changed | Two CINs on separate lines produce two results. Two on one line produce one invalid row with guidance. Neither blocks other lines. |
 | L03 | Changed | Missing hyphen gives an invalid row with a suggestion. Remove the blocking confirmation step. Recheck after manual correction. |
@@ -81,9 +85,9 @@ Use [04-tests.md](ai-chats/04-tests.md) with the supplied base CIN, changing onl
 | R09 | Changed | Test CSV specifically, including row reasons, warnings, leading zeros and the shared notice once. No copy feature required. |
 | R10 | Out of scope | Foreign identifier recognition and routing are excluded. |
 
-**Unchanged named expectations** — C03–C05, C07–C08, C11–C30, C33, L01–L02, L04–L05 and L07–L10. C33 retains separate checks with and without documented historical evidence. C19 retains W03 for 00000 without a dictionary. All warning-only rows remain valid.
+**Unchanged named expectations** — C03–C05, C07–C08, C11–C12, C15–C19, C21–C30, C33, L01–L02, L04–L05 and L07–L10. C33 retains separate checks with and without documented historical evidence. C19 retains W03 for 00000 without a dictionary. All warning-only rows remain valid.
 
-**Original coverage** — 34 unchanged, 11 changed or extended, 9 out of scope. That leaves 45 original cases for this release.
+**Original coverage** — 31 unchanged, 14 changed or extended, 9 out of scope. That leaves 45 original cases for this release.
 
 ## Additional list acceptance tests
 

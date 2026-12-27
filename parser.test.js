@@ -103,8 +103,21 @@ test('C10 Indian year rollover', () => {
   valid(text, { now: new Date('2026-12-31T18:30:00Z') });
 });
 
-test('C13 unknown state', () => assert.equal(warning(state('ZZ'), /unrecognized/).stateCode, 'ZZ'));
-test('C14 uncertain state', () => assert.equal(warning(state('TS'), /uncertain/).stateCode, 'TS'));
+test('C13 unrecognised state rejects the row but preserves the code', () => {
+  const row = one(state('ZZ'));
+  assert.equal(row.verdict, 'Invalid');
+  assert.equal(row.format, 'Valid format');
+  assert.equal(row.consistency, 'Unrecognised code');
+  assert.equal(row.reason, 'This checker does not recognise state code ZZ. Check the company record.');
+  assert.equal(row.decoded.stateCode, 'ZZ');
+  assert.deepEqual(row.warnings, []);
+});
+test('C14 TS is recognised without rewriting', () => {
+  const row = valid(state('TS'));
+  assert.equal(row.normalized, state('TS'));
+  assert.equal(row.decoded.state, 'Telangana');
+  assert.deepEqual(row.warnings, []);
+});
 test('C15 supported state', () => {
   const row = valid(state('UR'));
   assert.equal(row.decoded.state, 'Uttarakhand');
@@ -123,11 +136,23 @@ test('C18 raw industry only', () => {
 });
 test('C19 zero industry', () => warning(replace(2, '00000'), /Industry description unavailable/));
 test('C20 unknown classification', () => {
-  const data = warning(type('XYZ'), /XYZ.*unrecognized/);
+  const row = one(type('XYZ'));
+  assert.equal(row.verdict, 'Invalid');
+  assert.equal(row.format, 'Valid format');
+  assert.equal(row.reason, 'This checker does not recognise company type code XYZ. Check the company record.');
+  assert.deepEqual(row.warnings, []);
+  const data = row.decoded;
   assert.equal(data.companyClass, 'Cannot determine');
   assert.equal(data.typeCode, 'XYZ');
 });
-test('C21 disputed classification', () => assert.equal(warning(type('FLC'), /disagree/).ownership, 'Cannot determine'));
+test('C21 FLC is recognised without class or ownership inference', () => {
+  for (const flag of ['U', 'L']) {
+    const data = warning(flag + type('FLC').slice(1), /disagree/);
+    assert.equal(data.companyClass, 'Cannot determine');
+    assert.equal(data.ownership, 'Cannot determine');
+    assert.doesNotMatch(data.companyType, /public|private/i);
+  }
+});
 test('C22 listed private warning', () => {
   const data = warning(listed, /listed.*private/);
   assert.equal(data.listed, 'Listed');
@@ -306,4 +331,104 @@ test('hidden and non-ASCII characters are retained', () => {
     assert.equal(row.verdict, 'Invalid');
     assert.match(row.reason, /Unsupported character/);
   }
+});
+
+// The approved table is independent of the parser's internal maps.
+const jurisdictions = {
+  AP: 'Andhra Pradesh',
+  AR: 'Arunachal Pradesh',
+  AS: 'Assam',
+  BR: 'Bihar',
+  CT: 'Chhattisgarh',
+  GA: 'Goa',
+  GJ: 'Gujarat',
+  HR: 'Haryana',
+  HP: 'Himachal Pradesh',
+  JH: 'Jharkhand',
+  KA: 'Karnataka',
+  KL: 'Kerala',
+  MP: 'Madhya Pradesh',
+  MH: 'Maharashtra',
+  PN: 'Maharashtra',
+  MN: 'Manipur',
+  ML: 'Meghalaya',
+  MZ: 'Mizoram',
+  NL: 'Nagaland',
+  OR: 'Odisha',
+  OD: 'Odisha',
+  PB: 'Punjab',
+  RJ: 'Rajasthan',
+  SK: 'Sikkim',
+  TN: 'Tamil Nadu',
+  TZ: 'Tamil Nadu',
+  TG: 'Telangana',
+  TS: 'Telangana',
+  TR: 'Tripura',
+  UP: 'Uttar Pradesh',
+  UR: 'Uttarakhand',
+  UT: 'Uttarakhand',
+  WB: 'West Bengal',
+  AN: 'Andaman and Nicobar Islands',
+  CH: 'Chandigarh',
+  DN: 'Dadra and Nagar Haveli and Daman and Diu',
+  DD: 'Dadra and Nagar Haveli and Daman and Diu',
+  DL: 'Delhi',
+  JK: 'Jammu and Kashmir',
+  LH: 'Ladakh',
+  LD: 'Lakshadweep',
+  PY: 'Puducherry'
+};
+for (const [code, name] of Object.entries(jurisdictions)) {
+  test('Jurisdiction ' + code + ' maps to ' + name, () => {
+    const row = valid(state(code));
+    assert.deepEqual(row.warnings, []);
+    assert.equal(row.decoded.state, name);
+    assert.equal(row.decoded.stateCode, code);
+  });
+}
+
+for (const [group, codes] of Object.entries({
+  Private: ['PTC', 'OPC', 'FTC', 'GAT', 'ULT'],
+  Public: ['PLC', 'GAP', 'ULL'],
+  'Cannot determine': ['GOI', 'SGC', 'NPL', 'FLC']
+})) {
+  for (const code of codes) {
+    test('Company type ' + code, () => {
+      const row = valid(type(code));
+      assert.equal(row.decoded.typeCode, code);
+      assert.equal(row.decoded.companyClass, group);
+      assert.equal(row.warnings.length, code === 'FLC' ? 1 : 0);
+    });
+  }
+}
+
+test('Tamil Nadu regression', () => {
+  const row = valid('U74999TN2012PTC088020');
+  assert.equal(row.decoded.state, 'Tamil Nadu');
+  assert.equal(row.decoded.registration, '088020');
+  assert.deepEqual(row.warnings, []);
+});
+
+test('Unapproved alternatives are invalid', () => {
+  for (const code of ['CG', 'UK', 'UL', 'LA', 'DH']) {
+    assert.equal(one(state(code)).verdict, 'Invalid');
+  }
+});
+
+test('Report both unknown codes and retain independent year errors', () => {
+  const reason = 'This checker does not recognise state code ZZ or company type code XYZ. Check the company record.';
+  const row = one('U72200ZZ2014XYZ095263');
+  assert.equal(row.reason, reason);
+  assert.equal(row.verdict, 'Invalid');
+  const impossible = one('U72200ZZ0000XYZ095263');
+  assert.equal(impossible.consistency, 'Impossible value');
+  assert.equal(impossible.reason, 'The incorporation year cannot be zero. ' + reason);
+});
+
+test('Strict references in a 1000-row batch retain warnings and duplicates', () => {
+  const lines = ['U74999TN2012PTC088020', 'L72200ZZ2014PTC095263', type('XYZ'), type('FLC'), llp];
+  const result = batch(Array(200).fill(lines.join('\n')).join('\n'));
+  assert.deepEqual(result.summary, { total: 1000, valid: 600, invalid: 400, warnings: 400, duplicates: 995 });
+  assert.match(result.rows[1].warnings.join(' '), /listed.*private/);
+  assert.equal(result.rows[996].duplicateOf, 2);
 });
