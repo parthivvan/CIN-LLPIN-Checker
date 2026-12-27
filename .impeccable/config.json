@@ -1,0 +1,35 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          "design.html"
+        ],
+        "createdAt": "2026-12-27T13:22:09.455Z",
+        "reason": "The supplied FileSure screenshots explicitly require a lavender and peach gradient."
+      },
+      {
+        "rule": "overused-font",
+        "value": "arial",
+        "files": [
+          "design.html"
+        ],
+        "createdAt": "2026-12-27T13:22:09.754Z",
+        "reason": "This standalone mockup uses a local sans serif to approximate the FileSure reference offline."
+      },
+      {
+        "rule": "repeated-container-text",
+        "value": "*",
+        "files": [
+          "design.html"
+        ],
+        "createdAt": "2026-12-27T13:22:10.104Z",
+        "reason": "Independent rows must repeat field labels, and the requested sample includes an intentional duplicate."
+      }
+    ]
+  }
+}

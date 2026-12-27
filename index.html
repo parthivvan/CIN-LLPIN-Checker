@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FileSure · CIN and LLPIN checker</title>
+<script src="./parser.js" defer></script>
+<script src="./checker.js" defer></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#ececf1;font:15px/1.5 Arial,sans-serif;color:#192838}
+main{container-type:inline-size;background:white;margin:auto;max-width:100%;box-shadow:0 10px 28px #28293914}
+section{min-height:100vh;padding-bottom:64px;position:relative;isolation:isolate}
+section:before,section:after{content:"";position:absolute;inset:61px 0 auto;height:670px;z-index:-1;pointer-events:none}
+section:before{background:radial-gradient(ellipse 40% 42% at 88% 1%,#e6cfeb,transparent 85%),radial-gradient(ellipse 36% 47% at 91% 23%,#fce4d5,transparent 86%),radial-gradient(ellipse 26% 39% at 98% 57%,#f1e5f6,transparent),radial-gradient(ellipse 27% 53% at 0 10%,#f8f1fa,transparent)}
+section:after{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='41' height='41'%3E%3Cpath d='M12 20.5h17M20.5 12v17' stroke='%23a279ae' stroke-width='1.3'/%3E%3C/svg%3E");opacity:.28;mask-image:linear-gradient(90deg,#000,transparent 33%,transparent 56%,#000 87%,transparent),linear-gradient(#000,transparent 85%);mask-composite:intersect}
+header{height:61px;background:white;border-bottom:1px solid #e9e9ed}
+nav,.flex,.actions,.bar,.stats,.rowhead{display:flex;align-items:center}
+nav{max-width:1320px;margin:auto;padding:0 24px;height:100%;gap:12px;color:#484c54}
+.brand{margin-right:3px;color:#a65ab2;display:flex;align-items:center;gap:4px;font-size:24px;letter-spacing:-.6px;font-weight:800}
+svg{width:18px;height:18px;flex-shrink:0;vertical-align:middle}
+.btn{display:inline-flex;justify-content:center;align-items:center;gap:8px;font-size:14px;font-weight:bold;line-height:1.25;background:#9446a3;color:white;padding:0 18px;height:42px;border-radius:6px;white-space:nowrap}
+.btn.outline{color:#884195;border:1px solid #b777c1;background:white}
+.intro{text-align:center;padding:74px 16px 30px}
+h1,h2,p,dl,dd{margin:0}
+h1{font-size:clamp(40px,4.3cqw,56px);line-height:1.13;letter-spacing:-.04em}
+h1 span{color:#a65ab2}
+.intro p{font-size:20px;line-height:1.6;color:#53565d;margin:18px auto 0;max-width:635px;text-wrap:balance}
+.entry,.notice{max-width:704px;width:calc(100% - 32px);margin:auto}
+.entry{border:1px solid #b875c4;border-radius:15px;overflow:hidden;background:white;box-shadow:0 0 0 3px #f9effb,0 8px 24px #69347b0b}
+.flex,.actions,.bar,.rowhead{justify-content:space-between;gap:8px}
+.flex{background:#f8fafc;padding:0 18px;height:46px;border-bottom:1px solid #ececf0}
+.link{display:inline-flex;align-items:center;gap:6px;color:#843b91;font-weight:bold;font-size:14px}
+.paste{padding:16px 18px;min-height:136px;line-height:1.65;white-space:pre-wrap;color:#243141;font:16px/1.6 Consolas,monospace}
+.paste::placeholder{color:#676b74;opacity:1}
+.error .paste::placeholder{color:transparent}
+.actions{padding:10px 12px 10px 18px;border-top:1px solid #eeedf0;color:#5a5e67;font-size:14px}
+.notice{margin-top:14px;border:1px solid #ecebf0;background:white;box-shadow:0 10px 28px #1a23311a;padding:20px;border-radius:14px;display:flex;gap:12px;align-items:center;font-size:15px}
+.notice svg{color:#93469f;width:21px;height:21px}
+.empty .notice{align-items:flex-start}
+.notice p{color:#565962;margin-top:4px}
+.error .entry{border-color:#b83641;box-shadow:0 0 0 3px #fff1f1}
+.alert{padding:10px 16px;color:#a32936;background:#fff4f4;display:flex;align-items:center;gap:8px;font-size:14px}
+.results .intro{padding:28px 16px 18px}
+.results h1{font-size:38px}
+.results .intro p{font-size:17px;margin-top:8px}
+.results .paste{min-height:116px;font-size:15px;padding:9px 18px}
+.results .notice{justify-content:center;background:white;box-shadow:none;padding:12px;border:1px solid #e6e5eb;font-size:14px;color:#525462}
+.report{max-width:1120px;width:calc(100% - 32px);margin:36px auto 0}
+h2{font-size:26px;letter-spacing:-.03em}
+.bar{margin-bottom:16px}
+.stats{border-block:1px solid #dddfe6;background:#ffffffed;padding:12px;justify-content:space-around}
+.stats div{flex:1;text-align:center;color:#555e69;padding:8px}
+.stats div+div{border-left:1px solid #e6e5eb}
+.stats b{font-size:22px;color:#192838;margin-right:8px}
+.good,.stats .good{color:#137050}
+.bad,.stats .bad{color:#b12d40}
+.warn,.stats .warn{color:#905600}
+.tools{margin:18px 0;display:flex;align-items:center;justify-content:space-between;font-size:14px;color:#525966}
+
+article{padding:18px 20px;border:1px solid #e1e2e8;border-radius:12px;background:white;margin-bottom:12px;box-shadow:0 3px 8px #15243f06;font-size:14px}
+.rowhead{justify-content:flex-start;gap:16px}
+.rowhead strong{display:flex;align-items:center;gap:5px;margin-left:auto}
+code{font:600 16px Consolas,monospace;letter-spacing:.01em}
+article p{margin-top:7px}
+.reason,.line,dt{color:#606570}
+dl{display:grid;grid-template-columns:repeat(5,1fr);margin-top:12px;gap:12px}
+dt{font-size:13px}
+dd{font-weight:bold}
+.invalid{border-color:#ecc4ca}
+@container(max-width:820px){
+nav{padding:0 16px;gap:16px}
+.brand{font-size:21px}
+.intro,.results .intro{padding:22px 16px 16px}
+h1,.results h1{font-size:32px;line-height:1.18;letter-spacing:-.035em}
+.intro p,.results .intro p{font-size:16px;line-height:1.5;margin-top:8px;max-width:345px}
+section:before{background:radial-gradient(ellipse 90% 41% at 70% -4%,#e5caeb,transparent),radial-gradient(ellipse 60% 38% at 5% 5%,#f3e3f5,transparent),radial-gradient(ellipse 66% 29% at 93% 15%,#fbe6d8,transparent)}
+section:after{mask-image:linear-gradient(#000,transparent 23%);opacity:.32}
+.flex{padding:0 12px;font-size:14px}
+.paste,.results .paste{padding:14px;font-size:16px;min-height:136px}
+.actions{padding:10px 10px 10px 12px;font-size:13px}
+.actions .btn{padding:0 13px}
+.notice{padding:16px;font-size:14px;gap:8px}
+.results .notice{font-size:13px;gap:4px}
+.results .notice svg{width:16px}
+.report{margin-top:26px}
+h2{font-size:22px}
+.bar .btn{font-size:13px;padding:0 10px}
+.stats{display:grid;grid-template-columns:repeat(6,1fr);padding:10px}
+.stats div{font-size:13px;grid-column:span 2}
+.stats div:nth-child(n+4){grid-column:span 3;border-top:1px solid #e6e5eb}
+.stats div:nth-child(4){border-left:0}
+.stats b{display:block;margin:0;font-size:20px}
+.tools{font-size:13px}
+article{padding:14px}
+.rowhead{flex-wrap:wrap;gap:6px}
+.rowhead code{order:3;width:100%;font-size:16px;overflow-wrap:anywhere}
+dl{grid-template-columns:1fr 1fr}
+.alert{align-items:flex-start}
+}
+
+[hidden]{display:none!important}
+button{font:inherit;background:none;color:inherit;border:0;cursor:pointer;padding:0}
+button.link{min-height:40px}
+button.link:hover{text-decoration:underline}
+.btn:hover{background:#793788}
+.btn.outline:hover{background:#faf2fc}
+:focus-visible{outline:3px solid #754187;outline-offset:2px}
+textarea.paste{display:block;width:100%;resize:vertical;border:0;outline-offset:-3px}
+.tools label{cursor:pointer;display:flex;align-items:center;gap:8px;min-height:32px}
+input{accent-color:#9446a3;width:17px;height:17px;margin:0}
+.rowhead code{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}
+.rowhead strong,.line{flex-shrink:0}
+article{overflow-wrap:anywhere;content-visibility:auto;contain-intrinsic-size:auto 195px}
+article summary{cursor:pointer;color:#843b91;margin-top:10px;font-weight:bold}
+article details p{color:#525462}
+mark{background:#ffe0e6;color:#992535;text-decoration:underline}
+#clear{font-weight:bold}
+#clear:hover{color:#843b91}
+:not(.empty)>.notice p{margin:0}
+#noInvalid{padding:22px 0;text-align:center}
+@media(max-width:360px){.bar{flex-wrap:wrap}.actions{flex-wrap:wrap}}
+</style>
+</head>
+<body>
+<main>
+<section class="empty" id="checker">
+  <header><nav><b class="brand">FileSure</b><span>CIN checker</span></nav></header>
+  <div class="intro"><h1>CIN &amp; LLPIN <span>checker.</span></h1><p>Paste one identifier per line. Check the format and see what each code tells you.</p></div>
+  <form class="entry" autocomplete="off">
+    <div class="flex">
+      <label for="list"><b>Paste your list</b></label>
+      <button type="button" id="sample" class="link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h11v16H4V5h5M9 3h6v5H9zM8 12h8M8 16h5"/></svg>Try sample</button>
+    </div>
+    <textarea class="paste" id="list" rows="4" spellcheck="false" autocapitalize="off" autocorrect="off" aria-describedby="error" placeholder="For example:&#10;U72200TG2014PTC095263&#10;AAA-0001"></textarea>
+    <div class="alert" role="alert" id="error" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v5m0-9v.3"/></svg>Enter at least one CIN or LLPIN to check your list.</div>
+    <div class="actions">
+      <span><span id="count">One per line</span><button type="button" id="clear" hidden>Clear</button></span>
+      <button type="submit" class="btn">Check list <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></button>
+    </div>
+  </form>
+  <div class="notice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v5m0-9v.3"/></svg><div><b id="question">What does this check?</b><p id="notice">Format checks only. MCA was not checked.</p></div></div>
+  <div class="report" id="report" hidden>
+    <div class="bar">
+      <h2 id="heading" tabindex="-1">Results</h2>
+      <button id="export" class="btn outline" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v13m-5-5 5 5 5-5M3 15v6h18v-6"/></svg>Export all rows (CSV)</button>
+    </div>
+    <div class="stats" aria-live="polite">
+      <div><b id="total"></b> Total</div>
+      <div><b id="valid" class="good"></b> Valid</div>
+      <div><b id="invalid" class="bad"></b> Invalid</div>
+      <div><b id="warnings" class="warn"></b> Warnings</div>
+      <div><b id="duplicates"></b> Duplicates</div>
+    </div>
+    <div class="tools">
+      <label><input type="checkbox" id="filter">Show invalid only</label>
+      <span id="shown" role="status"></span>
+    </div>
+    <p id="noInvalid" hidden>There are no invalid rows in this list.</p>
+    <div id="cards"></div>
+  </div>
+</section>
+</main>
+</body>
+</html>
