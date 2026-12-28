@@ -87,7 +87,10 @@
   }
 
   function normalize(input, notes) {
-    let value = input.replace(/^[ \t]+|[ \t]+$/g, '');
+    // Scan backwards once, even on a long run of spaces inside a pasted line.
+    let end = input.length;
+    while (end && (input[end - 1] === ' ' || input[end - 1] === '\t')) end--;
+    let value = input.slice(0, end).replace(/^[ \t]+/, '');
     if (input !== value) notes.push('Trimmed surrounding spaces.');
     if (/[a-z]/.test(value)) {
       value = value.replace(/[a-z]/g, c => c.toUpperCase());
@@ -104,7 +107,7 @@
     // Identify a likely family from intact segments even if one field is bad.
     if (/^.[0-9]{5}[A-Z]{2}/.test(value) || /^[LU][0-9]{5}/.test(value) ||
         /^.{6}[A-Z]{2}[0-9]{4}[A-Z]{3}[0-9]{6}$/.test(value)) return 'CIN';
-    if (/^.{3}-/.test(value) || /^[A-Z]{3}[^A-Z]..*/.test(value) ||
+    if (/^[A-Z]{1,5}-[0-9]{4}$/.test(value) || /^.{3}-/.test(value) || /^[A-Z]{3}[^A-Z]/.test(value) ||
         /^[A-Z]{3}.[0-9]{4}$/.test(value)) return 'LLPIN';
     return 'Undetermined';
   }
@@ -136,6 +139,13 @@
         null, 'Check whether you meant ' + preview + '.');
     }
     identify(row, family(value));
+    if (/^[0-9]{5}[A-Z]{2}[0-9]{4}[A-Z]{3}[0-9]{6}$/.test(value)) {
+      identify(row, 'CIN');
+      return fail(row, 'Missing listing flag. A CIN starts with L or U before the five industry digits.');
+    }
+    if (/^[A-Z]{1,5}-[0-9]{4}$/.test(value) && value.indexOf('-') !== 3) {
+      return fail(row, 'An LLPIN needs three letters before the hyphen. Found ' + value.indexOf('-') + '.');
+    }
     if (/^[A-Z]{3}[0-9]{4}$/.test(value)) {
       return fail(row, 'Missing hyphen after position 3.', 4,
         'Check whether you meant ' + value.slice(0, 3) + '-' + value.slice(3) + '.');
@@ -147,7 +157,7 @@
       return fail(row, 'Unsupported character U+' + code + ' at position ' + (bad + 1) + '. Retype it.', bad + 1);
     }
     if (row.kind === 'Undetermined') {
-      return fail(row, 'Expected a CIN like U72200TG2014PTC095263 or an LLPIN like AAA-0001.');
+      return fail(row, 'Expected a 21-character CIN like U72200TG2014PTC095263 or an 8-character LLPIN like AAA-0001.');
     }
     const length = row.kind === 'CIN' ? 21 : 8;
     if (value.length !== length) {

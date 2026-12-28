@@ -4,11 +4,18 @@
   const input = get('list');
   const filter = get('filter');
   const sample = [
-    'U72200TG2014PTC095263',
-    'AAA0001',
-    'L72200TG2014PTC095263',
-    'U72200TG2014PTC095263'
+    'L17110MH1973PLC019786',
+    'AAA-1234',
+    'AAA1234',
+    'U74999TN2012PTC088020',
+    'U40100DL2010GOI123456',
+    'U62011KA2024OPC000123',
+    'U12345ZZ2020XYZ123456',
+    'AAA-1234'
   ].join('\n');
+  const pageSize = 25;
+  let visibleRows = [];
+  let start = 0;
   let batch = null;
 
   function element(tag, text, className) {
@@ -63,12 +70,17 @@
     const icon = element('span', invalid ? '⊗' : '✓');
     icon.setAttribute('aria-hidden', 'true');
     verdict.prepend(icon);
-    header.append(element('span', 'Line ' + row.line, 'line'), identifier(row), verdict);
+    const long = row.input.length > 120;
+    const label = long ? element('code', row.input.slice(0, 60) + '… (' + row.input.length + ' characters)') : identifier(row);
+    header.append(element('span', 'Line ' + row.line, 'line'), label, verdict);
     article.append(header);
+    const details = element('details');
+    details.append(element('summary', 'Check details'));
+    if (long) details.append(element('p', 'Original input'), identifier(row));
     if (row.normalized && row.normalized !== row.input) {
       const change = element('p', 'Normalized to ');
       change.append(element('code', row.normalized));
-      article.append(change);
+      (long ? details : article).append(change);
     }
     const reason = row.consistency === 'Impossible value'
       ? 'The CIN format matches. ' + row.reason : row.reason;
@@ -86,9 +98,7 @@
     } else if (row.entity !== 'Undetermined') {
       article.append(element('p', 'Likely entity type — ' + row.entity, 'reason'));
     }
-    const details = element('details');
-    details.append(element('summary', 'Check details'),
-      facts({ Format: row.format, Consistency: row.consistency }));
+    details.append(facts({ Format: row.format, Consistency: row.consistency }));
     if (d && row.kind === 'CIN') {
       details.append(facts({
         'Industry code': d.activity, 'Registration number': d.registration,
@@ -102,19 +112,31 @@
     return article;
   }
 
+  function renderPage(offset) {
+    start = offset;
+    const count = visibleRows.length;
+    const end = Math.min(start + pageSize, count);
+    const range = count > pageSize ? (start + 1) + '–' + end : String(count);
+    get('shown').textContent = 'Showing ' + range + ' of ' + count + (filter.checked ? ' invalid' : '');
+    get('noInvalid').hidden = count !== 0;
+    get('cards').replaceChildren(...visibleRows.slice(start, end).map(card));
+    for (const pager of document.querySelectorAll('.pager')) {
+      pager.hidden = count <= pageSize;
+      pager.querySelector('.prev').disabled = start === 0;
+      pager.querySelector('.next').disabled = end === count;
+      pager.querySelector('span').textContent = 'Page ' + (1 + start / pageSize) + ' of ' + Math.ceil(count / pageSize);
+    }
+  }
+
   function updateFilter() {
     if (!batch) return;
-    const { total, invalid } = batch.summary;
-    const visible = filter.checked ? invalid : total;
-    get('shown').textContent = 'Showing ' + visible + ' of ' + total;
-    get('noInvalid').hidden = visible !== 0;
-    for (const node of get('cards').children) {
-      node.hidden = filter.checked && !node.classList.contains('invalid');
-    }
+    visibleRows = filter.checked ? batch.rows.filter(row => row.verdict === 'Invalid') : batch.rows;
+    renderPage(0);
   }
 
   function reset() {
     batch = null;
+    visibleRows = [];
     filter.checked = false;
     get('report').hidden = true;
     get('export').disabled = true;
@@ -144,9 +166,6 @@
     get('checker').className = 'results';
     get('notice').textContent = batch.notice;
     for (const [key, value] of Object.entries(batch.summary)) get(key).textContent = value;
-    const cards = document.createDocumentFragment();
-    for (const row of batch.rows) cards.append(card(row));
-    get('cards').replaceChildren(cards);
     updateFilter();
     get('report').hidden = false;
     get('export').disabled = false;
@@ -188,6 +207,15 @@
   }
 
   input.addEventListener('input', reset);
+  // Avoid slow per-line editing in browsers for large clipboard imports.
+  // Keep native paste and undo for ordinary edits.
+  input.addEventListener('paste', event => {
+    const text = event.clipboardData?.getData('text/plain');
+    if (!text || text.length < 8192) return;
+    event.preventDefault();
+    input.setRangeText(text.replace(/\r\n?/g, '\n'), input.selectionStart, input.selectionEnd, 'end');
+    reset();
+  });
   input.form.addEventListener('submit', event => {
     event.preventDefault();
     check();
@@ -202,6 +230,15 @@
     input.focus();
   });
   filter.addEventListener('change', updateFilter);
+  const pager = document.querySelector('.pager');
+  get('cards').after(pager.cloneNode(true));
+  for (const button of document.querySelectorAll('.pager button')) {
+    button.addEventListener('click', () => {
+      renderPage(start + (button.classList.contains('next') ? pageSize : -pageSize));
+      get('shown').focus({ preventScroll: true });
+      get('shown').scrollIntoView({ block: 'start' });
+    });
+  }
   get('export').addEventListener('click', download);
   reset();
 })();
