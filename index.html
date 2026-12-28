@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>FileSure · CIN and LLPIN checker</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23843b91'/%3E%3Cpath d='M7 16l6 6L25 9' stroke='white' stroke-width='4' fill='none'/%3E%3C/svg%3E">
 <script src="./parser.js" defer></script>
 <script src="./checker.js" defer></script>
 <style>
@@ -106,7 +107,8 @@ button.link:hover{text-decoration:underline}
 .btn:hover{background:#793788}
 .btn.outline:hover{background:#faf2fc}
 :focus-visible{outline:3px solid #754187;outline-offset:2px}
-textarea.paste{display:block;width:100%;resize:vertical;border:0;outline-offset:-3px}
+textarea.paste{display:block;width:100%;resize:vertical;border:0;outline-offset:-3px;white-space:pre;overflow:auto}
+textarea.paste::placeholder{white-space:pre-wrap}
 .tools label{cursor:pointer;display:flex;align-items:center;gap:8px;min-height:32px}
 input{accent-color:#9446a3;width:17px;height:17px;margin:0}
 .rowhead code{white-space:pre-wrap;overflow-wrap:anywhere;min-width:0}
@@ -119,6 +121,12 @@ mark{background:#ffe0e6;color:#992535;text-decoration:underline}
 #clear:hover{color:#843b91}
 :not(.empty)>.notice p{margin:0}
 #noInvalid{padding:22px 0;text-align:center}
+.tools,.pager{flex-wrap:wrap;gap:8px}
+.pager{display:flex;align-items:center;justify-content:space-between;margin:12px 0;font-size:13px}
+.pager button{padding:0 10px}
+.pager button:disabled{cursor:default;color:#676b74;border-color:#dddfe6;background:#f7f7fa}
+#shown{scroll-margin-top:16px}
+details code{white-space:pre-wrap;display:block;max-height:12em;overflow:auto}
 @media(max-width:360px){.bar{flex-wrap:wrap}.actions{flex-wrap:wrap}}
 </style>
 </head>
@@ -154,9 +162,14 @@ mark{background:#ffe0e6;color:#992535;text-decoration:underline}
     </div>
     <div class="tools">
       <label><input type="checkbox" id="filter">Show invalid only</label>
-      <span id="shown" role="status"></span>
+      <span id="shown" role="status" tabindex="-1"></span>
     </div>
     <p id="noInvalid" hidden>There are no invalid rows in this list.</p>
+    <div class="pager" hidden>
+      <button class="btn outline prev" type="button">Previous</button>
+      <span></span>
+      <button class="btn outline next" type="button">Next</button>
+    </div>
     <div id="cards"></div>
   </div>
 </section>

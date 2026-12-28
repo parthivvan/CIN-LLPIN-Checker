@@ -300,6 +300,29 @@ test('B12 1000 rows', () => {
   assert.deepEqual(invalidLines(result), Array.from({ length: 250 }, (_, i) => 4 * i + 3));
   assert.equal(result.rows[999].duplicateOf, 4);
 });
+test('Explain a missing CIN listing flag without guessing its value', () => {
+  const row = one('17110MH1973PLC019786');
+  assert.equal(row.verdict, 'Invalid');
+  assert.equal(row.entity, 'Company');
+  assert.match(row.reason, /Missing listing flag/);
+});
+
+test('Explain misplaced LLPIN hyphens', () => {
+  for (const letters of ['A', 'AB', 'ABCD', 'ABCDE']) {
+    const row = one(letters + '-1234');
+    assert.equal(row.verdict, 'Invalid');
+    assert.equal(row.entity, 'LLP');
+    assert.match(row.reason, /three letters before the hyphen/);
+  }
+});
+
+test('Long inner whitespace stays invalid and does not swallow the next line', () => {
+  const result = batch('AAA' + ' '.repeat(100000) + '-1234\nL17110MH1973PLC019786');
+  assert.deepEqual(invalidLines(result), [1]);
+  assert.match(result.rows[0].suggestion, /AAA-1234/);
+  assert.equal(result.rows[1].decoded.state, 'Maharashtra');
+});
+
 test('B14 formula-like input stays inert in parser', () => {
   const result = batch('=1+1\n' + llp);
   assert.deepEqual(invalidLines(result), [1]);
