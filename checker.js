@@ -207,6 +207,15 @@
   }
 
   input.addEventListener('input', reset);
+  // Avoid slow per-line editing in browsers for large clipboard imports.
+  // Keep native paste and undo for ordinary edits.
+  input.addEventListener('paste', event => {
+    const text = event.clipboardData?.getData('text/plain');
+    if (!text || text.length < 8192) return;
+    event.preventDefault();
+    input.setRangeText(text.replace(/\r\n?/g, '\n'), input.selectionStart, input.selectionEnd, 'end');
+    reset();
+  });
   input.form.addEventListener('submit', event => {
     event.preventDefault();
     check();
